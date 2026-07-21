@@ -122,31 +122,51 @@ interface QrTokenRow {
   created_at: string;
 }
 
+interface PaymentRow {
+  id: string;
+  order_id: string;
+  bill_number: string;
+  amount: number;
+  tax_amount: number;
+  method: string;
+  paid_at: string | null;
+}
+
+/**
+ * Shape supabase-js expects per table.
+ *
+ * Two things here are load-bearing, and getting either wrong makes the schema
+ * stop matching GenericSchema — at which point every query silently resolves
+ * to `never` instead of failing loudly:
+ *   - `Relationships` must be present.
+ *   - Rows are re-mapped through `Columns` because `interface` types have no
+ *     implicit index signature and so are not assignable to the
+ *     `Record<string, unknown>` that GenericTable requires. The mapped type
+ *     produces an equivalent anonymous object type that is.
+ */
+type Columns<Row> = { [K in keyof Row]: Row[K] };
+
+type Table<Row> = {
+  Row: Columns<Row>;
+  Insert: Partial<Columns<Row>>;
+  Update: Partial<Columns<Row>>;
+  Relationships: [];
+};
+
 export interface Database {
   public: {
     Tables: {
-      categories: { Row: CategoryRow; Insert: Partial<CategoryRow>; Update: Partial<CategoryRow> };
-      menu_items: { Row: MenuItemRow; Insert: Partial<MenuItemRow>; Update: Partial<MenuItemRow> };
-      menu_item_variants: {
-        Row: MenuItemVariantRow;
-        Insert: Partial<MenuItemVariantRow>;
-        Update: Partial<MenuItemVariantRow>;
-      };
-      restaurant_settings: {
-        Row: RestaurantSettingsRow;
-        Insert: Partial<RestaurantSettingsRow>;
-        Update: Partial<RestaurantSettingsRow>;
-      };
-      profiles: { Row: ProfileRow; Insert: Partial<ProfileRow>; Update: Partial<ProfileRow> };
-      orders: { Row: OrderRow; Insert: Partial<OrderRow>; Update: Partial<OrderRow> };
-      order_items: { Row: OrderItemRow; Insert: Partial<OrderItemRow>; Update: Partial<OrderItemRow> };
-      floors: { Row: FloorRow; Insert: Partial<FloorRow>; Update: Partial<FloorRow> };
-      restaurant_tables: {
-        Row: RestaurantTableRow;
-        Insert: Partial<RestaurantTableRow>;
-        Update: Partial<RestaurantTableRow>;
-      };
-      qr_tokens: { Row: QrTokenRow; Insert: Partial<QrTokenRow>; Update: Partial<QrTokenRow> };
+      categories: Table<CategoryRow>;
+      menu_items: Table<MenuItemRow>;
+      menu_item_variants: Table<MenuItemVariantRow>;
+      restaurant_settings: Table<RestaurantSettingsRow>;
+      profiles: Table<ProfileRow>;
+      orders: Table<OrderRow>;
+      order_items: Table<OrderItemRow>;
+      payments: Table<PaymentRow>;
+      floors: Table<FloorRow>;
+      restaurant_tables: Table<RestaurantTableRow>;
+      qr_tokens: Table<QrTokenRow>;
     };
     Views: Record<string, never>;
     Functions: {
